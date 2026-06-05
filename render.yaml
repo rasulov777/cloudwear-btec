@@ -1,0 +1,47 @@
+# CloudWear — TEKIN deploy (Render.com)
+# Bepul subdomain: https://cloudwear-web.onrender.com
+# GitHub ulang → Render Dashboard → New Blueprint → render.yaml
+
+services:
+  # Backend API (Docker)
+  - type: web
+    name: cloudwear-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cloudwear-db
+          property: connectionString
+      - key: CORS_ORIGIN
+        value: https://cloudwear-web.onrender.com,http://localhost:5173,http://localhost
+
+  # Frontend (React Static Site)
+  - type: web
+    name: cloudwear-web
+    runtime: static
+    plan: free
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: frontend/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://cloudwear-api.onrender.com
+
+databases:
+  - name: cloudwear-db
+    plan: free
+    region: frankfurt
+    databaseName: cloudwear_db
+    user: cloudwear
