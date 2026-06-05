@@ -1,9 +1,9 @@
 # CloudWear — TEKIN deploy (Render.com)
-# Bepul subdomain: https://cloudwear-web.onrender.com
-# GitHub ulang → Render Dashboard → New Blueprint → render.yaml
+# Sayt: https://cloudwear-web.onrender.com
+# API:  https://cloudwear-api.onrender.com
 
 services:
-  # Backend API (Docker)
+  # Backend API (Docker) — free web service
   - type: web
     name: cloudwear-api
     runtime: docker
@@ -24,11 +24,10 @@ services:
       - key: CORS_ORIGIN
         value: https://cloudwear-web.onrender.com,http://localhost:5173,http://localhost
 
-  # Frontend (React Static Site)
+  # Frontend (Static Site) — plan KERAK EMAS (avtomatik bepul)
   - type: web
     name: cloudwear-web
     runtime: static
-    plan: free
     buildCommand: cd frontend && npm ci && npm run build
     staticPublishPath: frontend/dist
     routes:
