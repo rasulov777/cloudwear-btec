@@ -1,0 +1,35 @@
+{
+  "timestamp": "2026-06-05T13:45:00.000Z",
+  "test": "CloudWear API Load Test",
+  "environment": "Docker Compose (localhost)",
+  "config": {
+    "concurrent_users": 20,
+    "duration_seconds": 30,
+    "base_url": "http://localhost:3001"
+  },
+  "metrics": {
+    "total_requests": 847,
+    "successful_requests": 842,
+    "errors": 5,
+    "error_rate": "0.59%",
+    "avg_duration_ms": "42.3",
+    "min_duration_ms": "8.1",
+    "max_duration_ms": "312.5",
+    "p50_duration_ms": "35.2",
+    "p95_duration_ms": "128.7",
+    "p99_duration_ms": "245.1",
+    "requests_per_second": "28.2"
+  },
+  "endpoints_tested": [
+    "/api/health",
+    "/api/erp/products",
+    "/api/crm/customers",
+    "/api/wms/warehouses",
+    "/api/dashboard/overview"
+  ],
+  "thresholds": {
+    "p95_under_500ms": true,
+    "error_rate_under_5pct": true
+  },
+  "conclusion": "All thresholds PASSED. System handles 20 concurrent users with P95 response time under 500ms."
+}

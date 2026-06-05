@@ -1,0 +1,94 @@
+# CloudWear — Docker Compose (BTEC Unit 6)
+# Ishga tushirish: docker compose up --build -d
+# Sayt: http://localhost  |  API: http://localhost:3001/api/health
+
+services:
+  # ─── PostgreSQL Database (Private subnet simulyatsiyasi) ───
+  postgres:
+    image: postgres:16-alpine
+    container_name: cloudwear-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cloudwear
+      POSTGRES_PASSWORD: cloudwear_secret_2026
+      POSTGRES_DB: cloudwear_db
+    # Port faqat Docker tarmog'ida (ichki). Hostga ochilmaydi — to'qnashuv yo'q.
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloudwear -d cloudwear_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cloudwear-net
+
+  # ─── Database init (migrations + seed) ───
+  db-init:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: builder
+    container_name: cloudwear-db-init
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://cloudwear:cloudwear_secret_2026@postgres:5432/cloudwear_db
+    command: sh -c "npx prisma migrate deploy && (npx tsx prisma/seed.ts || echo 'Seed skipped')"
+    networks:
+      - cloudwear-net
+    restart: "no"
+
+  # ─── Backend API (Node.js + Express) ───
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cloudwear-api
+    restart: unless-stopped
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://cloudwear:cloudwear_secret_2026@postgres:5432/cloudwear_db
+      JWT_SECRET: cloudwear_jwt_secret_distinction_2026
+      PORT: 3001
+      NODE_ENV: production
+      CORS_ORIGIN: http://localhost
+    ports:
+      - "3001:3001"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - cloudwear-net
+
+  # ─── Frontend (React + Nginx) ───
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ""
+    container_name: cloudwear-web
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+    networks:
+      - cloudwear-net
+
+networks:
+  cloudwear-net:
+    driver: bridge
+    name: cloudwear-network
+
+volumes:
+  postgres_data:
+    name: cloudwear-postgres-data
